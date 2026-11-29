@@ -1,8 +1,7 @@
 # Linux-only zsh settings, sourced from ~/.zshrc.
 
-# fzf shell integration (Arch package path)
-[ -f /usr/share/fzf/key-bindings.zsh ] && source /usr/share/fzf/key-bindings.zsh
-[ -f /usr/share/fzf/completion.zsh ]   && source /usr/share/fzf/completion.zsh
+# fzf shell integration (key bindings + completion), built into fzf >= 0.48
+command -v fzf >/dev/null && source <(fzf --zsh)
 
 # opening stuff with emacs
 export EDITOR="emacsclient -c -s main"
