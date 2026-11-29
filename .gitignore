@@ -1,3 +1,4 @@
 /.agent-shell/
 /transcripts/
 /linux/.local/share/flatpak/
+/linux/.local/share/icons/**/icon-theme.cache
