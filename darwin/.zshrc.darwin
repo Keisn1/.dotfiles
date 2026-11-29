@@ -1,0 +1,12 @@
+# macOS-only zsh settings, sourced from ~/.zshrc.
+
+# fzf shell integration (Homebrew)
+source /opt/homebrew/opt/fzf/shell/key-bindings.zsh
+source /opt/homebrew/opt/fzf/shell/completion.zsh
+
+# opening stuff with emacs
+export EDITOR="/opt/homebrew/bin/emacsclient -c -s main"
+export VISUAL="/opt/homebrew/bin/emacsclient -c -s main"
+
+# java runtime
+export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"

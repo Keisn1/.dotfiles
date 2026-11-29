@@ -2,3 +2,4 @@
 /transcripts/
 /linux/.local/share/flatpak/
 /linux/.local/share/icons/**/icon-theme.cache
+/common/.config/zsh/custom/plugins/zsh-autosuggestions/
