@@ -90,6 +90,9 @@ clone_if_missing https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
 # nvm: common/.zshrc loads it from ~/.nvm (distro packages put it elsewhere)
 clone_if_missing https://github.com/nvm-sh/nvm.git ~/.nvm
 
+# pyenv: shell scripts, no binary release; common/.zshrc loads it from ~/.pyenv
+clone_if_missing https://github.com/pyenv/pyenv.git ~/.pyenv
+
 # chemacs2: lets Emacs pick a profile from ~/.emacs-profiles.el (stowed from common/)
 clone_if_missing https://github.com/plexus/chemacs2.git ~/.emacs.d
 

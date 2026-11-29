@@ -30,9 +30,8 @@ export PATH="/usr/local/go/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
 export PYENV_ROOT="$HOME/.pyenv"
-[[ -d $PYENV_ROOT/bin ]]
-export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - zsh)"
+[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+command -v pyenv >/dev/null && eval "$(pyenv init - zsh)"
 
 # Plugins
 plugins=(
@@ -41,11 +40,12 @@ plugins=(
     archlinux
     colored-man-pages
     # zsh-vi-mode
-    docker
-    docker-compose
     dotenv
     firewalld
 )
+# docker plugins run `docker` at shell start; on Fedora that is podman's
+# stand-in, which prints a notice every time. So load them on macOS only.
+[[ "$(uname)" = Darwin ]] && plugins+=(docker docker-compose)
 
 source $ZSH/oh-my-zsh.sh
 
