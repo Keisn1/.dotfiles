@@ -77,6 +77,16 @@ if [ "$(uname)" = Linux ]; then
   install_from_tarball uv \
     "https://github.com/astral-sh/uv/releases/latest/download/uv-$rust_arch-unknown-linux-musl.tar.gz"
 
+  # Python tools that Doom's :lang python checks for (doom doctor), as "package:command".
+  # pynose is the maintained fork of nose; it provides `nosetests`.
+  for tool in black pytest isort pyflakes pipenv pynose:nosetests; do
+    have "${tool##*:}" || uv tool install "${tool%%:*}"
+  done
+
+  # dockfmt: Dockerfile formatter for Doom's :tools docker (last release is from 2018)
+  install_binary dockfmt \
+    "https://github.com/jessfraz/dockfmt/releases/latest/download/dockfmt-linux-$go_arch"
+
   # shfmt and shellcheck: Doom's :lang sh formatting and linting
   shfmt_version=$(latest_tag mvdan/sh)          # tag has a "v", e.g. v3.14.1
   install_binary shfmt \
@@ -97,9 +107,11 @@ if [ "$(uname)" = Linux ]; then
   install_binary opam \
     "https://github.com/ocaml/opam/releases/download/$opam_version/opam-$opam_version-$opam_arch-linux"
 
-  # rustup + cargo: rustup's installer needs no sudo; it installs into ~/.cargo
+  # rustup + cargo: rustup's installer needs no sudo; it installs into ~/.cargo and ~/.rustup.
+  # The minimal profile skips the offline docs, which take most of the space.
+  # Short on space (42 home quota)? Link ~/.cargo and ~/.rustup to /goinfre before running this.
   if ! have cargo && [ ! -x ~/.cargo/bin/cargo ]; then
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal
   fi
 
   # stow: a Perl script with no binary release, so build the latest GNU release
@@ -121,6 +133,16 @@ clone_if_missing https://github.com/nvm-sh/nvm.git ~/.nvm
 
 # pyenv: shell scripts, no binary release; common/.zshrc loads it from ~/.pyenv
 clone_if_missing https://github.com/pyenv/pyenv.git ~/.pyenv
+
+# Linux: `pyenv install` builds Python from source, which needs gcc and -devel packages.
+# Let uv download a prebuilt Python instead, and register it as a pyenv version.
+if [ "$(uname)" = Linux ] && [ -z "$(ls -A ~/.pyenv/versions 2>/dev/null)" ]; then
+  mkdir -p ~/.pyenv/versions
+  uv python install &&
+    py=$(uv python find --managed-python) &&
+    ver=$("$py" -c 'import platform; print(platform.python_version())') &&
+    ln -s "$(dirname "$(dirname "$py")")" ~/.pyenv/versions/"$ver"
+fi
 
 # chemacs2: lets Emacs pick a profile from ~/.emacs-profiles.el (stowed from common/)
 clone_if_missing https://github.com/plexus/chemacs2.git ~/.emacs.d
