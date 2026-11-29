@@ -4,8 +4,8 @@
 command -v fzf >/dev/null && source <(fzf --zsh)
 
 # opening stuff with emacs
-export EDITOR="emacsclient -c -s main"
-export VISUAL="emacsclient -c -s main"
+export EDITOR="emacsclient -c"
+export VISUAL="emacsclient -c"
 
 # always use this
 export OLLAMA_MODELS=/home/kay/.ollama/models
