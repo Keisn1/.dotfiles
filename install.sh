@@ -106,3 +106,10 @@ case "$(uname)" in
   Darwin) stow -t ~ darwin ;;
   Linux)  stow -t ~ linux ;;
 esac
+
+# macOS: the LaunchAgent that starts the Doom Emacs daemon at login.
+# Copied, not stowed: launchd may skip symlinked plists.
+# After editing launchd/gnu.emacs.daemon.plist, run this script again.
+if [ "$(uname)" = Darwin ]; then
+  cp launchd/gnu.emacs.daemon.plist ~/Library/LaunchAgents/
+fi

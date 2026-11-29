@@ -1,0 +1,28 @@
+#!/bin/bash
+# Make sure the Doom Emacs daemon runs and has a visible frame.
+# Called by /Applications/DoomEmacs - Client.app (which also switches to
+# Desktop 1 and activates Emacs). Uses the default server name.
+LABEL="gnu.emacs.daemon"
+DOMAIN="gui/$(id -u)"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+EMACSCLIENT="/opt/homebrew/bin/emacsclient"
+
+daemon_up() { "$EMACSCLIENT" -e 't' >/dev/null 2>&1; }
+
+if ! daemon_up; then
+    # Remove a stale socket left by a crashed daemon, then restart it.
+    # Socket path: (server-socket-dir)/server = ${TMPDIR}emacs<uid>/server
+    rm -f "${TMPDIR:-/tmp/}emacs$(id -u)/server"
+    launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null
+    launchctl bootstrap "$DOMAIN" "$PLIST"
+    for i in $(seq 1 15); do
+        daemon_up && break
+        sleep 1
+    done
+fi
+
+# Ensure a visible frame exists
+frames=$("$EMACSCLIENT" -e '(length (visible-frame-list))' 2>/dev/null)
+if [ "${frames:-0}" -lt 1 ]; then
+    "$EMACSCLIENT" -c -n
+fi

@@ -1,0 +1,32 @@
+#!/bin/bash
+# Open a Doom Emacs frame; start the daemon first if it is not running.
+# Called by /Applications/Doom-Daemon.app. Uses the default server name.
+LABEL="gnu.emacs.daemon"
+DOMAIN="gui/$(id -u)"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+EMACSCLIENT="/opt/homebrew/bin/emacsclient"
+LOG="/tmp/emacs-daemon.log"
+
+daemon_up() { "$EMACSCLIENT" -e 't' >/dev/null 2>&1; }
+
+# If daemon is already running, just open a frame
+if daemon_up; then
+    "$EMACSCLIENT" -c -n
+    exit 0
+fi
+
+# Daemon not running — clean up and (re)start
+launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null
+launchctl bootstrap "$DOMAIN" "$PLIST"
+
+for i in $(seq 1 15); do
+    if daemon_up; then
+        "$EMACSCLIENT" -c -n
+        exit 0
+    fi
+    sleep 1
+done
+
+echo "Emacs daemon did not start in time"
+tail -20 "$LOG"
+exit 1
