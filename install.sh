@@ -7,17 +7,87 @@ clone_if_missing() {
   [ -e "$dir" ] || git clone --depth 1 "$url" "$dir"
 }
 
-# System packages that install.sh and common/.zshrc need (Arch Linux).
-# On macOS these come from Homebrew and are not installed here.
-LINUX_PACKAGES=(zsh git stow fzf starship pyenv direnv)
+# Linux without sudo: download the latest release binaries of starship, fzf,
+# direnv, ripgrep and fd into ~/.local/bin (on PATH via common/.zshrc), and build
+# stow into ~/.local. A tool that is already on PATH is skipped, so a machine
+# with distro packages (Arch: pacman) keeps those. To update a tool installed
+# here, delete it from ~/.local/bin and run this script again.
+# On macOS these come from Homebrew.
+BIN_DIR=~/.local/bin
+export PATH="$BIN_DIR:$PATH"
+
+# True if the command NAME is already installed.
+have() { command -v "$1" >/dev/null; }
+
+# Print the tag of a GitHub repo's latest release, e.g. "v0.75.0".
+latest_tag() {
+  local url
+  url=$(curl -fsSLo /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest")
+  echo "${url##*/}"
+}
+
+# Download the .tar.gz at URL and move the file NAME from it (at any depth) into BIN_DIR.
+install_from_tarball() {
+  local name=$1 url=$2 tmp
+  have "$name" && return
+  echo "Installing $name from $url"
+  tmp=$(mktemp -d)
+  curl -fsSL "$url" | tar -xz -C "$tmp" &&
+    find "$tmp" -type f -name "$name" -exec mv {} "$BIN_DIR/$name" \; &&
+    chmod +x "$BIN_DIR/$name"
+  rm -rf "$tmp"
+}
+
+# Download URL as the binary NAME into BIN_DIR.
+install_binary() {
+  local name=$1 url=$2
+  have "$name" && return
+  echo "Installing $name from $url"
+  curl -fsSLo "$BIN_DIR/$name" "$url" && chmod +x "$BIN_DIR/$name"
+}
+
 if [ "$(uname)" = Linux ]; then
-  sudo pacman -S --needed "${LINUX_PACKAGES[@]}"
+  mkdir -p "$BIN_DIR"
+  case "$(uname -m)" in
+    x86_64)        rust_arch=x86_64;  go_arch=amd64 ;;
+    aarch64|arm64) rust_arch=aarch64; go_arch=arm64 ;;
+    *) echo "Unsupported CPU: $(uname -m)" >&2; exit 1 ;;
+  esac
+
+  install_from_tarball starship \
+    "https://github.com/starship/starship/releases/latest/download/starship-$rust_arch-unknown-linux-musl.tar.gz"
+
+  fzf_version=$(latest_tag junegunn/fzf); fzf_version=${fzf_version#v}
+  install_from_tarball fzf \
+    "https://github.com/junegunn/fzf/releases/download/v$fzf_version/fzf-$fzf_version-linux_$go_arch.tar.gz"
+
+  install_binary direnv \
+    "https://github.com/direnv/direnv/releases/latest/download/direnv.linux-$go_arch"
+
+  # ripgrep and fd: Doom uses them for search and file lookup
+  rg_version=$(latest_tag BurntSushi/ripgrep)   # tag has no "v", e.g. 16.0.0
+  install_from_tarball rg \
+    "https://github.com/BurntSushi/ripgrep/releases/download/$rg_version/ripgrep-$rg_version-$rust_arch-unknown-linux-musl.tar.gz"
+
+  fd_version=$(latest_tag sharkdp/fd)           # tag has a "v", e.g. v10.5.2
+  install_from_tarball fd \
+    "https://github.com/sharkdp/fd/releases/download/$fd_version/fd-$fd_version-$rust_arch-unknown-linux-musl.tar.gz"
+
+  # stow: a Perl script with no binary release, so build the latest GNU release
+  # into ~/.local (needs perl and make). Must run before the stow calls below.
+  if ! have stow; then
+    echo "Building stow into ~/.local"
+    tmp=$(mktemp -d)
+    curl -fsSL https://ftp.gnu.org/gnu/stow/stow-latest.tar.gz | tar -xz -C "$tmp" &&
+      (cd "$tmp"/stow-*/ && ./configure --prefix="$HOME/.local" && make install)
+    rm -rf "$tmp"
+  fi
 fi
 
 # oh-my-zsh: cloned by hand, because its install script replaces ~/.zshrc
 clone_if_missing https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
 
-# nvm: common/.zshrc loads it from ~/.nvm (the Arch package puts it elsewhere)
+# nvm: common/.zshrc loads it from ~/.nvm (distro packages put it elsewhere)
 clone_if_missing https://github.com/nvm-sh/nvm.git ~/.nvm
 
 # chemacs2: lets Emacs pick a profile from ~/.emacs-profiles.el (stowed from common/)
