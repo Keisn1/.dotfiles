@@ -29,6 +29,9 @@ export PATH="$HOME/.config/.doom-emacs/bin:$PATH"
 export PATH="/usr/local/go/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
+# rust (rustup puts cargo, rustc, ... into ~/.cargo/bin)
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
 export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
 command -v pyenv >/dev/null && eval "$(pyenv init - zsh)"

@@ -73,6 +73,35 @@ if [ "$(uname)" = Linux ]; then
   install_from_tarball fd \
     "https://github.com/sharkdp/fd/releases/download/$fd_version/fd-$fd_version-$rust_arch-unknown-linux-musl.tar.gz"
 
+  # uv: Python versions and tools without building them (pyenv needs gcc + dev packages)
+  install_from_tarball uv \
+    "https://github.com/astral-sh/uv/releases/latest/download/uv-$rust_arch-unknown-linux-musl.tar.gz"
+
+  # shfmt and shellcheck: Doom's :lang sh formatting and linting
+  shfmt_version=$(latest_tag mvdan/sh)          # tag has a "v", e.g. v3.14.1
+  install_binary shfmt \
+    "https://github.com/mvdan/sh/releases/download/$shfmt_version/shfmt_${shfmt_version}_linux_$go_arch"
+
+  shellcheck_version=$(latest_tag koalaman/shellcheck)   # e.g. v0.11.0
+  install_from_tarball shellcheck \
+    "https://github.com/koalaman/shellcheck/releases/download/$shellcheck_version/shellcheck-$shellcheck_version.linux.$rust_arch.tar.gz"
+
+  # pandoc: markdown preview in Doom and the org conversion in modules/common/misc.el
+  pandoc_version=$(latest_tag jgm/pandoc)       # tag has no "v", e.g. 3.14
+  install_from_tarball pandoc \
+    "https://github.com/jgm/pandoc/releases/download/$pandoc_version/pandoc-$pandoc_version-linux-$go_arch.tar.gz"
+
+  # opam: OCaml package manager; run `opam init` once afterwards
+  opam_version=$(latest_tag ocaml/opam)         # tag has no "v", e.g. 2.6.1
+  case "$rust_arch" in x86_64) opam_arch=x86_64 ;; aarch64) opam_arch=arm64 ;; esac
+  install_binary opam \
+    "https://github.com/ocaml/opam/releases/download/$opam_version/opam-$opam_version-$opam_arch-linux"
+
+  # rustup + cargo: rustup's installer needs no sudo; it installs into ~/.cargo
+  if ! have cargo && [ ! -x ~/.cargo/bin/cargo ]; then
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+  fi
+
   # stow: a Perl script with no binary release, so build the latest GNU release
   # into ~/.local (needs perl and make). Must run before the stow calls below.
   if ! have stow; then
